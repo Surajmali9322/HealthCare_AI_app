@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+pydantic-settings
+sqlalchemy
+psycopg[binary]
+PyJWT
+bcrypt
+python-multipart
+pypdf
+httpx
+reportlab
+langgraph
+langfuse
