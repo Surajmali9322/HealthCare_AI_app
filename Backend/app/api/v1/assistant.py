@@ -1,4 +1,6 @@
+
 from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -11,11 +13,14 @@ from app.services.auth_service import get_current_user
 router = APIRouter()
 
 
+# Request Model
 class AssistantAskRequest(BaseModel):
     question: str = Field(..., min_length=2, max_length=1500)
     patient_id: Optional[int] = None
+    document_id: Optional[int] = None
 
 
+# Citation Response Model
 class CitationStatement(BaseModel):
     statement: str
     source_document: Optional[str] = None
@@ -25,6 +30,7 @@ class CitationStatement(BaseModel):
     graph_path: Optional[str] = None
 
 
+# Evidence Response Model
 class EvidenceItem(BaseModel):
     source_document: str
     page_number: int
@@ -34,6 +40,7 @@ class EvidenceItem(BaseModel):
     source_type: str
 
 
+# Assistant Response Model
 class AssistantAskResponse(BaseModel):
     answer: str
     output_type: str
@@ -51,11 +58,15 @@ class AssistantAskResponse(BaseModel):
     langfuse_enabled: bool
 
 
+# Test API
 @router.get("/test")
 def test_assistant():
-    return {"message": "AI Assistant (LangGraph + Graph-RAG) API is Working!"}
+    return {
+        "message": "AI Assistant (LangGraph + Graph-RAG) API is Working!"
+    }
 
 
+# Ask AI API
 @router.post("/ask", response_model=AssistantAskResponse)
 def ask_assistant(
     payload: AssistantAskRequest,
@@ -63,12 +74,30 @@ def ask_assistant(
     db: Session = Depends(get_db),
 ):
     if not payload.question.strip():
-        raise HTTPException(status_code=400, detail="Question cannot be empty.")
+        raise HTTPException(
+            status_code=400,
+            detail="Question cannot be empty."
+        )
 
-    result = run_assistant_workflow(
-        db=db,
-        current_user=current_user,
-        question=payload.question.strip(),
-        target_patient_id=payload.patient_id,
-    )
-    return result
+    try:
+        result = run_assistant_workflow(
+            db=db,
+            current_user=current_user,
+            question=payload.question.strip(),
+            target_patient_id=payload.patient_id,
+            selected_document_id=payload.document_id,
+        )
+
+        return result
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        ) from exc
+
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc)
+        ) from exc

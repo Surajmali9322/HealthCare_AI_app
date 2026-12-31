@@ -27,11 +27,13 @@ export default function ProfileScreen() {
   const [authorisedDocIds, setAuthorisedDocIds] = useState<number[]>([]);
   const [myPatients, setMyPatients] = useState<AuthUser[]>([]);
   const [loadingAccess, setLoadingAccess] = useState(false);
+  const [accessError, setAccessError] = useState<string | null>(null);
   const [grantingId, setGrantingId] = useState<number | null>(null);
 
   const loadAccessData = useCallback(async () => {
     if (!token || !user) return;
     setLoadingAccess(true);
+    setAccessError(null);
     try {
       if (user.role.toLowerCase() === 'patient') {
         const [docList, permList] = await Promise.all([
@@ -48,14 +50,18 @@ export default function ProfileScreen() {
         });
         setMyPatients(patients);
       }
-    } catch {
+    } catch (err: any) {
+      setAccessError(err?.message || 'Unable to load access control data.');
     } finally {
       setLoadingAccess(false);
     }
   }, [token, user]);
 
   useEffect(() => {
-    loadAccessData();
+    const timer = setTimeout(() => {
+      loadAccessData();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadAccessData]);
 
   const handleAuthoriseDoctor = async (doctor: AuthUser) => {
@@ -126,6 +132,7 @@ export default function ProfileScreen() {
             Authorised Doctors (Access Control)
           </Text>
           <View style={styles.card}>
+            {accessError && <Text style={styles.errorText}>{accessError}</Text>}
             {loadingAccess ? (
               <ActivityIndicator size="small" color="#1677C8" />
             ) : doctors.length === 0 ? (
@@ -176,6 +183,7 @@ export default function ProfileScreen() {
             My Authorised Patients ({myPatients.length})
           </Text>
           <View style={styles.card}>
+            {accessError && <Text style={styles.errorText}>{accessError}</Text>}
             {loadingAccess ? (
               <ActivityIndicator size="small" color="#1677C8" />
             ) : myPatients.length === 0 ? (
@@ -263,6 +271,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 12, color: '#718096' },
   value: { fontSize: 15, fontWeight: '600', color: '#18324B', marginTop: 3 },
   muted: { fontSize: 13, color: '#718096' },
+  errorText: { fontSize: 13, color: '#C62828', marginBottom: 8 },
   divider: { height: 1, backgroundColor: '#E6EEF6', marginVertical: 12 },
   accessRow: {
     flexDirection: 'row',

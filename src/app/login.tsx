@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useAuth } from '@/services/authContext';
 
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -187,12 +188,20 @@ export default function LoginScreen() {
             <Text style={styles.forgotText}>Forgot Password?</Text>
           </Pressable>
 
-          <Pressable style={styles.loginButton} onPress={handleLogin}>
-            <Text style={styles.loginButtonText}>Login as {role}</Text>
+          <Pressable
+            style={[styles.loginButton, submitting && { opacity: 0.7 }]}
+            onPress={handleLogin}
+            disabled={submitting}
+          >
+            {submitting ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.loginButtonText}>Login as {role}</Text>
+            )}
           </Pressable>
 
           <View style={styles.registerContainer}>
-            <Text style={styles.registerText}>Don't have an account? </Text>
+            <Text style={styles.registerText}>Don&apos;t have an account? </Text>
             <Pressable onPress={() => router.push('/register')}>
               <Text style={styles.registerLink}>Register</Text>
             </Pressable>

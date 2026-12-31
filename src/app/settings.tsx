@@ -28,7 +28,9 @@ export default function SettingsScreen() {
       <Text style={styles.sectionTitle}>Account Settings</Text>
 
       <View style={styles.card}>
-        <Text style={styles.item}>👤  My Profile</Text>
+        <Pressable onPress={() => router.push('/profile')}>
+          <Text style={styles.item}>👤  My Profile</Text>
+        </Pressable>
         <Text style={styles.item}>🔒  Privacy & Security</Text>
         <Text style={styles.item}>🔔  Notifications</Text>
       </View>

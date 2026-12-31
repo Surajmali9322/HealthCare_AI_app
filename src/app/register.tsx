@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useAuth } from '@/services/authContext';
 
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -257,10 +258,15 @@ export default function RegisterScreen() {
           </Text>
 
           <Pressable
-            style={styles.registerButton}
+            style={[styles.registerButton, submitting && { opacity: 0.7 }]}
             onPress={handleRegister}
+            disabled={submitting}
           >
-            <Text style={styles.registerButtonText}>Create Account</Text>
+            {submitting ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.registerButtonText}>Create Account</Text>
+            )}
           </Pressable>
         </View>
 

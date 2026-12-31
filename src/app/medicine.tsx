@@ -27,15 +27,30 @@ export default function MedicineScreen() {
   const [query, setQuery] = useState('');
   const [drugs, setDrugs] = useState<DrugItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setLoading(true);
-    apiRequest<{ drugs: DrugItem[] }>(
-      `/graph/search?category=drugs&q=${encodeURIComponent(query.trim())}`
-    )
-      .then((res) => setDrugs(res.drugs || []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    let active = true;
+    const timer = setTimeout(() => {
+      setLoading(true);
+      setError(null);
+      apiRequest<{ drugs: DrugItem[] }>(
+        `/graph/search?category=drugs&q=${encodeURIComponent(query.trim())}`
+      )
+        .then((res) => {
+          if (active) setDrugs(res.drugs || []);
+        })
+        .catch((err: any) => {
+          if (active) setError(err?.message || 'Unable to load medicine information.');
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [query]);
 
   return (
@@ -59,6 +74,10 @@ export default function MedicineScreen() {
         />
 
         {loading && <ActivityIndicator size="small" color="#1677C8" style={{ marginBottom: 10 }} />}
+        {error && <Text style={styles.errorText}>{error}</Text>}
+        {!loading && !error && drugs.length === 0 && (
+          <Text style={styles.emptyText}>No medicine records found in the Knowledge Graph.</Text>
+        )}
 
         {drugs.map((drug) => (
           <View key={drug.id} style={styles.card}>
@@ -114,4 +133,6 @@ const styles = StyleSheet.create({
   text: { fontSize: 13, color: '#4B6378', marginTop: 5, lineHeight: 18 },
   safety: { fontSize: 12.5, color: '#B45309', marginTop: 5, fontWeight: '600' },
   meta: { fontSize: 11, color: '#718096', marginTop: 4 },
+  errorText: { color: '#C62828', fontSize: 13, marginBottom: 10 },
+  emptyText: { color: '#718096', fontSize: 13, textAlign: 'center', marginTop: 16 },
 });

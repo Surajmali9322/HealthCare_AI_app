@@ -1,4 +1,6 @@
+
 import Constants from 'expo-constants';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 
 export interface AuthUser {
@@ -77,6 +79,7 @@ export interface AssistantAskResponse {
 
 export function getApiBaseUrl(): string {
   const envUrl = process.env.EXPO_PUBLIC_API_URL;
+
   if (envUrl && envUrl.trim().length > 0) {
     return envUrl.replace(/\/+$/, '');
   }
@@ -88,7 +91,12 @@ export function getApiBaseUrl(): string {
 
   if (typeof hostUri === 'string' && hostUri.length > 0) {
     const host = hostUri.split(':')[0];
-    if (host && /^\d{1,3}(\.\d{1,3}){3}$/.test(host) && host !== '127.0.0.1') {
+
+    if (
+      host &&
+      /^\d{1,3}(\.\d{1,3}){3}$/.test(host) &&
+      host !== '127.0.0.1'
+    ) {
       return `http://${host}:8000`;
     }
   }
@@ -96,6 +104,7 @@ export function getApiBaseUrl(): string {
   if (Platform.OS === 'android') {
     return 'http://10.0.2.2:8000';
   }
+
   return 'http://127.0.0.1:8000';
 }
 
@@ -114,6 +123,7 @@ export async function apiRequest<T>(
   if (!options.isFormData) {
     headers['Content-Type'] = 'application/json';
   }
+
   if (options.token) {
     headers['Authorization'] = `Bearer ${options.token}`;
   }
@@ -128,19 +138,26 @@ export async function apiRequest<T>(
         : undefined,
   });
 
-  const text = await response.text();
+  const responseText = await response.text();
+
   let data: any = null;
+
   try {
-    data = text ? JSON.parse(text) : null;
+    data = responseText ? JSON.parse(responseText) : null;
   } catch {
-    data = { detail: text };
+    data = { detail: responseText };
   }
 
   if (!response.ok) {
     const message =
       (data && (data.detail || data.message)) ||
       `Request failed (${response.status})`;
-    throw new Error(typeof message === 'string' ? message : JSON.stringify(message));
+
+    throw new Error(
+      typeof message === 'string'
+        ? message
+        : JSON.stringify(message)
+    );
   }
 
   return data as T;
@@ -148,33 +165,93 @@ export async function apiRequest<T>(
 
 export async function uploadPdfToBackend(
   token: string,
-  file: { uri: string; name: string; mimeType?: string },
+  file: {
+    uri: string;
+    name: string;
+    mimeType?: string;
+  },
   title?: string,
   patientId?: number
 ) {
-  const formData = new FormData();
-  formData.append('file', {
-    uri: file.uri,
-    name: file.name || 'report.pdf',
-    type: file.mimeType || 'application/pdf',
-  } as any);
+  const parameters: Record<string, string> = {};
+
   if (title) {
-    formData.append('title', title);
-  }
-  if (patientId !== undefined) {
-    formData.append('patient_id', String(patientId));
+    parameters.title = title;
   }
 
-  return apiRequest<{
+  if (patientId !== undefined) {
+    parameters.patient_id = String(patientId);
+  }
+
+  const response = await FileSystem.uploadAsync(
+    `${getApiBaseUrl()}/documents/upload`,
+    file.uri,
+    {
+      httpMethod: 'POST',
+      uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+      fieldName: 'file',
+      mimeType: file.mimeType || 'application/pdf',
+      parameters,
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  let data: any;
+
+  try {
+    data = response.body ? JSON.parse(response.body) : null;
+  } catch {
+    data = { detail: response.body };
+  }
+
+  if (response.status < 200 || response.status >= 300) {
+    const message =
+      (data && (data.detail || data.message)) ||
+      `Upload failed (${response.status})`;
+
+    throw new Error(
+      typeof message === 'string'
+        ? message
+        : JSON.stringify(message)
+    );
+  }
+
+  return data as {
     document: MedicalDocument;
     chunks_created: number;
     pages_extracted: number;
     sections_found: string[];
     vector_backend: string;
-  }>('/documents/upload', {
-    method: 'POST',
-    token,
-    body: formData,
-    isFormData: true,
-  });
+  };
+}
+
+// Download PDF from Backend to mobile cache
+export async function downloadPdfFromBackend(
+  token: string,
+  documentId: number
+): Promise<string> {
+  if (!FileSystem.cacheDirectory) {
+    throw new Error('Device cache directory is not available.');
+  }
+
+  const fileUri =
+    `${FileSystem.cacheDirectory}document-${documentId}-${Date.now()}.pdf`;
+
+  const response = await FileSystem.downloadAsync(
+    `${getApiBaseUrl()}/documents/${documentId}/file`,
+    fileUri,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  if (response.status !== 200) {
+    throw new Error(`PDF download failed (${response.status})`);
+  }
+
+  return response.uri;
 }

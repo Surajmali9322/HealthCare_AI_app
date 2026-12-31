@@ -27,21 +27,24 @@ export default function ExploreScreen() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError(null);
     const params = `?q=${encodeURIComponent(search.trim())}&category=${encodeURIComponent(selectedCategory)}&limit=15`;
-    apiRequest<Record<string, any[]>>(`/graph/search${params}`)
-      .then((res) => {
-        if (active) setResults(res);
-      })
-      .catch((err: any) => {
-        if (active) setError(err?.message || 'Unable to load knowledge graph.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const timer = setTimeout(() => {
+      setLoading(true);
+      setError(null);
+      apiRequest<Record<string, any[]>>(`/graph/search${params}`)
+        .then((res) => {
+          if (active) setResults(res);
+        })
+        .catch((err: any) => {
+          if (active) setError(err?.message || 'Unable to load knowledge graph.');
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, 0);
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [search, selectedCategory]);
 

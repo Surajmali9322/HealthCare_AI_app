@@ -9,9 +9,15 @@ import {
   View,
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
+import * as Sharing from 'expo-sharing';
 import { useRouter } from 'expo-router';
 
-import { MedicalDocument, apiRequest, uploadPdfToBackend } from '@/services/api';
+import {
+  MedicalDocument,
+  apiRequest,
+  downloadPdfFromBackend,
+  uploadPdfToBackend,
+} from '@/services/api';
 import { useAuth } from '@/services/authContext';
 
 export default function ReportsScreen() {
@@ -20,20 +26,63 @@ export default function ReportsScreen() {
 
   const [selectedReport, setSelectedReport] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [loadingDocs, setLoadingDocs] = useState(false);
+  const [openingPdfId, setOpeningPdfId] = useState<number | null>(null);
+  const [docsError, setDocsError] = useState<string | null>(null);
   const [documents, setDocuments] = useState<MedicalDocument[]>([]);
   const [lastUploadInfo, setLastUploadInfo] = useState<string | null>(null);
 
   const loadDocuments = useCallback(async () => {
     if (!token) return;
+    setLoadingDocs(true);
+    setDocsError(null);
     try {
       const docs = await apiRequest<MedicalDocument[]>('/documents/', { token });
       setDocuments(docs);
-    } catch {
+    } catch (err: any) {
+      setDocsError(err?.message || 'Unable to load uploaded documents.');
+    } finally {
+      setLoadingDocs(false);
     }
   }, [token]);
 
+  const handleOpenPdf = async (doc: MedicalDocument) => {
+    if (!token) return;
+    try {
+      setOpeningPdfId(doc.id);
+      const localUri = await downloadPdfFromBackend(token, doc.id);
+      const available = await Sharing.isAvailableAsync();
+      if (!available) {
+        Alert.alert('PDF Downloaded', `Saved at:\n${localUri}`);
+        return;
+      }
+      await Sharing.shareAsync(localUri, {
+        mimeType: 'application/pdf',
+        dialogTitle: `Open ${doc.title}`,
+        UTI: 'com.adobe.pdf',
+      });
+    } catch (err: any) {
+      Alert.alert('Unable to Open PDF', err?.message || 'Failed to open PDF.');
+    } finally {
+      setOpeningPdfId(null);
+    }
+  };
+
+  const handleAskAI = (doc: MedicalDocument) => {
+    router.push({
+      pathname: '/assistant',
+      params: {
+        documentId: String(doc.id),
+        patientId: String(doc.patient_id),
+      },
+    });
+  };
+
   useEffect(() => {
-    loadDocuments();
+    const timer = setTimeout(() => {
+      loadDocuments();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadDocuments]);
 
   const uploadReport = async () => {
@@ -124,6 +173,8 @@ export default function ReportsScreen() {
 
       <View style={styles.listSection}>
         <Text style={styles.sectionTitle}>Stored Documents ({documents.length})</Text>
+        {loadingDocs && <ActivityIndicator size="small" color="#1677C8" style={{ marginBottom: 10 }} />}
+        {docsError && <Text style={styles.errorText}>{docsError}</Text>}
         {!isAuthenticated ? (
           <Text style={styles.muted}>Login to view your uploaded medical PDFs.</Text>
         ) : documents.length === 0 ? (
@@ -136,6 +187,22 @@ export default function ReportsScreen() {
               <Text style={styles.docMeta}>
                 Pages: {doc.page_count ?? 0} • Type: {doc.file_type}
               </Text>
+              <View style={styles.docActions}>
+                <Pressable
+                  style={[styles.viewBtn, openingPdfId === doc.id && { opacity: 0.6 }]}
+                  disabled={openingPdfId !== null}
+                  onPress={() => handleOpenPdf(doc)}
+                >
+                  {openingPdfId === doc.id ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                  ) : (
+                    <Text style={styles.viewBtnText}>View PDF</Text>
+                  )}
+                </Pressable>
+                <Pressable style={styles.askBtn} onPress={() => handleAskAI(doc)}>
+                  <Text style={styles.askBtnText}>Ask AI</Text>
+                </Pressable>
+              </View>
             </View>
           ))
         )}
@@ -197,6 +264,7 @@ const styles = StyleSheet.create({
   listSection: { paddingHorizontal: 16, paddingBottom: 32 },
   sectionTitle: { fontSize: 17, fontWeight: 'bold', color: '#18324B', marginBottom: 10 },
   muted: { color: '#718096', fontSize: 13 },
+  errorText: { color: '#C62828', fontSize: 13, marginBottom: 10 },
   docCard: {
     backgroundColor: '#FFFFFF',
     padding: 14,
@@ -207,4 +275,21 @@ const styles = StyleSheet.create({
   },
   docTitle: { fontSize: 14.5, fontWeight: 'bold', color: '#18324B' },
   docMeta: { fontSize: 12, color: '#718096', marginTop: 4 },
+  docActions: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  viewBtn: {
+    flex: 1,
+    backgroundColor: '#1677C8',
+    paddingVertical: 9,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  viewBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: 'bold' },
+  askBtn: {
+    flex: 1,
+    backgroundColor: '#E8F4FF',
+    paddingVertical: 9,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  askBtnText: { color: '#145A91', fontSize: 13, fontWeight: 'bold' },
 });
