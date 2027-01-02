@@ -131,6 +131,7 @@ def search_graph_entities(
                         "name": doc.name,
                         "email": doc.email,
                         "role": doc.role,
+                        "qualification": doc.qualification,
                     }
                 )
         results["doctors"] = results["doctors"][:limit]

@@ -124,6 +124,13 @@ export default function ProfileScreen() {
         <View style={styles.divider} />
         <Text style={styles.label}>Role</Text>
         <Text style={styles.value}>{user?.role || 'Not logged in'}</Text>
+        {user?.role.toLowerCase() === 'doctor' && (
+          <>
+            <View style={styles.divider} />
+            <Text style={styles.label}>Qualification</Text>
+            <Text style={styles.value}>{user.qualification || 'Not added yet'}</Text>
+          </>
+        )}
       </View>
 
       {isAuthenticated && user?.role.toLowerCase() === 'patient' && (
@@ -146,6 +153,9 @@ export default function ProfileScreen() {
                     <View style={styles.accessRow}>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.value}>{doc.name}</Text>
+                        {doc.qualification && (
+                          <Text style={styles.qualText}>{doc.qualification}</Text>
+                        )}
                         <Text style={styles.label}>{doc.email}</Text>
                       </View>
                       {isAllowed ? (
@@ -269,6 +279,7 @@ const styles = StyleSheet.create({
     borderColor: '#DCE8F5',
   },
   label: { fontSize: 12, color: '#718096' },
+  qualText: { fontSize: 12, color: '#0F766E', fontWeight: '600', marginTop: 2 },
   value: { fontSize: 15, fontWeight: '600', color: '#18324B', marginTop: 3 },
   muted: { fontSize: 13, color: '#718096' },
   errorText: { fontSize: 13, color: '#C62828', marginBottom: 8 },

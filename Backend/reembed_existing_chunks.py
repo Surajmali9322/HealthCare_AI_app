@@ -22,8 +22,6 @@ def main():
             print("No chunks found.")
             return
 
-        # Step 1: Generate all new embeddings first.
-        # Database is NOT modified in this step.
         new_embeddings = []
 
         for index, chunk in enumerate(chunks, start=1):
@@ -46,7 +44,6 @@ def main():
                 f"| Chunk ID: {chunk.id}"
             )
 
-        # Step 2: Validate all embeddings before database update.
         if len(new_embeddings) != len(chunks):
             raise RuntimeError(
                 "Embedding count validation failed."
@@ -63,11 +60,9 @@ def main():
         print("\nAll embeddings prepared successfully.")
         print("Updating database now...")
 
-        # Step 3: Update existing rows without deleting them.
         for chunk, embedding in new_embeddings:
             chunk.embedding_json = json.dumps(embedding)
 
-        # Step 4: Save everything in one transaction.
         db.commit()
 
         print("\nSUCCESS!")

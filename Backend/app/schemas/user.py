@@ -10,6 +10,7 @@ class UserResponse(BaseModel):
     name: str
     email: str
     mobile: Optional[str] = None
+    qualification: Optional[str] = None
     role: str
     created_at: Optional[datetime] = None
 

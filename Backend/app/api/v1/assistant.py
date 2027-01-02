@@ -1,5 +1,5 @@
 
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -13,14 +13,18 @@ from app.services.auth_service import get_current_user
 router = APIRouter()
 
 
-# Request Model
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=2000)
+
+
 class AssistantAskRequest(BaseModel):
-    question: str = Field(..., min_length=2, max_length=1500)
+    question: str = Field(..., min_length=1, max_length=1500)
     patient_id: Optional[int] = None
     document_id: Optional[int] = None
+    history: Optional[list[ChatTurn]] = Field(default=None, max_length=12)
 
 
-# Citation Response Model
 class CitationStatement(BaseModel):
     statement: str
     source_document: Optional[str] = None
@@ -30,7 +34,6 @@ class CitationStatement(BaseModel):
     graph_path: Optional[str] = None
 
 
-# Evidence Response Model
 class EvidenceItem(BaseModel):
     source_document: str
     page_number: int
@@ -40,7 +43,6 @@ class EvidenceItem(BaseModel):
     source_type: str
 
 
-# Assistant Response Model
 class AssistantAskResponse(BaseModel):
     answer: str
     output_type: str
@@ -53,12 +55,14 @@ class AssistantAskResponse(BaseModel):
     allergy_alerts: list[str]
     statements: list[CitationStatement]
     evidence: list[EvidenceItem]
+    confidence_score: float = 0.0
+    confidence_label: str = "no_evidence"
+    follow_up_questions: list[str] = Field(default_factory=list)
     llm_model: str
     trace_id: str
     langfuse_enabled: bool
 
 
-# Test API
 @router.get("/test")
 def test_assistant():
     return {
@@ -66,7 +70,6 @@ def test_assistant():
     }
 
 
-# Ask AI API
 @router.post("/ask", response_model=AssistantAskResponse)
 def ask_assistant(
     payload: AssistantAskRequest,
@@ -86,6 +89,7 @@ def ask_assistant(
             question=payload.question.strip(),
             target_patient_id=payload.patient_id,
             selected_document_id=payload.document_id,
+            history=[t.model_dump() for t in payload.history] if payload.history else None,
         )
 
         return result

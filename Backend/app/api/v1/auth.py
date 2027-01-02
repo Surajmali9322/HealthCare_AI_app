@@ -32,12 +32,26 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
             detail="An account with this email already exists.",
         )
 
+    clean_role = payload.role.lower()
+    clean_qualification = (
+        payload.qualification.strip()
+        if payload.qualification
+        else None
+    )
+
+    if clean_role == "doctor" and not clean_qualification:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Qualification is required for doctor registration.",
+        )
+
     new_user = User(
         name=payload.name.strip(),
         email=clean_email,
         mobile=payload.mobile.strip() if payload.mobile else None,
+        qualification=clean_qualification if clean_role == "doctor" else None,
         password=hash_password(payload.password),
-        role=payload.role.lower(),
+        role=clean_role,
     )
     db.add(new_user)
     db.commit()

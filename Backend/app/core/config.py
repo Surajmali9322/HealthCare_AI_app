@@ -15,16 +15,13 @@ class Settings(BaseSettings):
 
     UPLOAD_DIR: str = str(BASE_DIR / "uploads")
 
-    # Ollama Configuration
     OLLAMA_BASE_URL: str = "http://127.0.0.1:11434"
     OLLAMA_MODEL: str = "qwen2.5:1.5b"
     OLLAMA_EMBEDDING_MODEL: str = "paraphrase-multilingual-fixed"
-    # External LLM Configuration
     LLM_API_URL: str = ""
     LLM_API_KEY: str = ""
     LLM_MODEL: str = ""
 
-    # Langfuse Configuration
     LANGFUSE_PUBLIC_KEY: str = ""
     LANGFUSE_SECRET_KEY: str = ""
     LANGFUSE_HOST: str = "https://cloud.langfuse.com"

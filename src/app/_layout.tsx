@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import AuthWelcomeModal from '@/components/auth-welcome-modal';
 import { AuthProvider } from '@/services/authContext';
 
 SplashScreen.preventAutoHideAsync();
@@ -14,6 +15,7 @@ export default function RootLayout() {
     <AuthProvider>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         <AnimatedSplashOverlay />
+        <AuthWelcomeModal />
 
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />

@@ -14,6 +14,8 @@ class User(Base):
 
     mobile = Column(String(20), nullable=True)
 
+    qualification = Column(String(150), nullable=True)
+
     password = Column(String(255), nullable=False)
 
     role = Column(String(20), nullable=False, index=True)

@@ -10,6 +10,7 @@ class RegisterRequest(BaseModel):
     mobile: Optional[str] = Field(default=None, max_length=20)
     password: str = Field(..., min_length=8, max_length=128)
     role: Literal["patient", "doctor"] = "patient"
+    qualification: Optional[str] = Field(default=None, max_length=150)
 
 
 class LoginRequest(BaseModel):

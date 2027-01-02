@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import { useRouter } from 'expo-router';
+import DoctorDashboard from '@/components/doctor-dashboard';
 import { apiRequest } from '@/services/api';
 import { useAuth } from '@/services/authContext';
 
@@ -38,6 +39,10 @@ export default function HomeScreen() {
         .catch(() => {});
     }
   }, [token]);
+
+  if (isAuthenticated && user?.role?.toLowerCase() === 'doctor') {
+    return <DoctorDashboard />;
+  }
 
   return (
     <ScrollView style={styles.container}>

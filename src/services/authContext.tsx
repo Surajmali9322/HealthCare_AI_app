@@ -12,6 +12,7 @@ interface AuthContextValue {
     mobile?: string;
     password: string;
     role: 'patient' | 'doctor';
+    qualification?: string;
   }) => Promise<TokenResponse>;
   logout: () => void;
 }
@@ -42,6 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     mobile?: string;
     password: string;
     role: 'patient' | 'doctor';
+    qualification?: string;
   }): Promise<TokenResponse> => {
     const res = await apiRequest<TokenResponse>('/auth/register', {
       method: 'POST',

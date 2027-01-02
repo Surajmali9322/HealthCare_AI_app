@@ -44,7 +44,6 @@ export default function RecordsScreen() {
 
   const isDoctor = user?.role.toLowerCase() === 'doctor';
 
-  // Load authorised patients
   const loadPatients = useCallback(async () => {
     if (!token || !isDoctor) return;
 
@@ -56,11 +55,9 @@ export default function RecordsScreen() {
 
       setMyPatients(pats);
     } catch {
-      // Patient list is optional.
     }
   }, [token, isDoctor]);
 
-  // Load records and PDF documents
   const loadData = useCallback(async () => {
     if (!token) return;
 
@@ -92,7 +89,6 @@ export default function RecordsScreen() {
     }
   }, [token, selectedPatientId]);
 
-  // Open PDF
   const handleOpenPdf = async (doc: MedicalDocument) => {
     if (!token) {
       Alert.alert(
@@ -137,7 +133,6 @@ export default function RecordsScreen() {
     }
   };
 
-  // Ask AI about selected PDF
   const handleAskAI = (doc: MedicalDocument) => {
     router.push({
       pathname: '/assistant',
@@ -175,7 +170,6 @@ export default function RecordsScreen() {
         />
       }
     >
-      {/* Header */}
       <View style={styles.header}>
         <Pressable onPress={() => router.back()}>
           <Text style={styles.backButton}>‹ Back</Text>
@@ -217,7 +211,6 @@ export default function RecordsScreen() {
       ) : (
         <View style={styles.body}>
 
-          {/* Doctor Patient Filter */}
           {isDoctor && (
             <View style={styles.filterSection}>
               <Text style={styles.filterTitle}>
@@ -291,7 +284,6 @@ export default function RecordsScreen() {
             <Text style={styles.errorText}>{error}</Text>
           )}
 
-          {/* Statistics */}
           <View style={styles.statsRow}>
             <View style={styles.statCard}>
               <Text style={styles.statNum}>
@@ -314,7 +306,6 @@ export default function RecordsScreen() {
             </View>
           </View>
 
-          {/* Action Buttons */}
           <View style={styles.actionRow}>
             <Pressable
               style={styles.secondaryBtn}
@@ -335,7 +326,6 @@ export default function RecordsScreen() {
             </Pressable>
           </View>
 
-          {/* PDF Documents */}
           <Text style={styles.sectionTitle}>
             Medical PDF Documents
           </Text>
@@ -363,7 +353,6 @@ export default function RecordsScreen() {
                   Patient ID: {doc.patient_id}
                 </Text>
 
-                {/* View PDF Button */}
                 <Pressable
                   style={[
                     styles.viewPdfBtn,
@@ -385,7 +374,6 @@ export default function RecordsScreen() {
                   )}
                 </Pressable>
 
-                {/* Ask AI About This PDF Button */}
                 <Pressable
                   style={styles.askPdfBtn}
                   onPress={() => handleAskAI(doc)}
@@ -398,7 +386,6 @@ export default function RecordsScreen() {
             ))
           )}
 
-          {/* Healthcare Records */}
           <Text style={styles.sectionTitle}>
             Permitted Healthcare Records
           </Text>
@@ -445,7 +432,6 @@ export default function RecordsScreen() {
 }
 
 
-// Styles
 const styles = StyleSheet.create({
   container: {
     flex: 1,

@@ -72,7 +72,6 @@ def _find_duplicate_document(
     return None
 
 
-# 1. Get all permitted documents
 @router.get("/", response_model=list[DocumentResponse])
 def get_documents(
     patient_id: Optional[int] = Query(default=None),
@@ -152,7 +151,6 @@ def search_documents(
     }
 
 
-# 2. Get document details
 @router.get("/{document_id}", response_model=DocumentResponse)
 def get_document_by_id(
     document_id: int,
@@ -176,7 +174,6 @@ def get_document_by_id(
     return document
 
 
-# 3. Open / View actual PDF file
 @router.get("/{document_id}/file")
 def open_document_file(
     document_id: int,
@@ -195,7 +192,6 @@ def open_document_file(
             detail="Document not found",
         )
 
-    # Check patient permission
     ensure_patient_access(db, current_user, document.patient_id)
 
     if document.file_type.lower() != "pdf":
@@ -227,7 +223,6 @@ def open_document_file(
     )
 
 
-# 4. Get extracted PDF chunks
 @router.get(
     "/{document_id}/chunks",
     response_model=list[DocumentChunkResponse],
@@ -259,7 +254,6 @@ def get_document_chunks(
     )
 
 
-# 5. Create document
 @router.post("/", response_model=DocumentResponse)
 def create_document(
     document: DocumentCreate,
@@ -297,7 +291,6 @@ def create_document(
     return new_document
 
 
-# 6. Upload PDF
 @router.post(
     "/upload",
     response_model=DocumentUploadResponse,
@@ -415,7 +408,6 @@ async def upload_pdf_document(
     )
 
 
-# 7. Update document
 @router.put(
     "/{document_id}",
     response_model=DocumentResponse,
@@ -459,7 +451,6 @@ def update_document(
     return document
 
 
-# 8. Delete document
 @router.delete("/{document_id}")
 def delete_document(
     document_id: int,

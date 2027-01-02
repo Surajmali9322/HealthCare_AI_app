@@ -38,6 +38,7 @@ def apply_safe_column_migrations():
     """Add new nullable columns to pre-existing tables without losing existing data."""
     statements = [
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS mobile VARCHAR(20);",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS qualification VARCHAR(150);",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();",
         "ALTER TABLE records ADD COLUMN IF NOT EXISTS record_type VARCHAR(50) DEFAULT 'clinical_note';",
         "ALTER TABLE records ADD COLUMN IF NOT EXISTS source_name VARCHAR(255);",

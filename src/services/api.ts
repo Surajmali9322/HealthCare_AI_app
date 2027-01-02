@@ -8,8 +8,33 @@ export interface AuthUser {
   name: string;
   email: string;
   mobile?: string | null;
+  qualification?: string | null;
   role: 'patient' | 'doctor' | string;
   created_at?: string | null;
+}
+
+export interface DoctorDashboardSummary {
+  doctor: AuthUser;
+  stats: {
+    authorised_patients: number;
+    total_records: number;
+    total_documents: number;
+  };
+  patients: AuthUser[];
+  recent_records: {
+    id: number;
+    title: string;
+    record_type?: string | null;
+    patient_id: number;
+    section_name?: string | null;
+  }[];
+  recent_documents: {
+    id: number;
+    title: string;
+    file_name: string;
+    page_count?: number | null;
+    patient_id: number;
+  }[];
 }
 
 export interface TokenResponse {
@@ -60,9 +85,14 @@ export interface EvidenceItem {
   source_type: string;
 }
 
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export interface AssistantAskResponse {
   answer: string;
-  output_type: 'diagnosis' | 'knowledge' | string;
+  output_type: 'diagnosis' | 'knowledge' | 'greeting' | 'thanks' | 'help' | string;
   source_document?: string | null;
   page_number?: number | null;
   section_name?: string | null;
@@ -72,6 +102,9 @@ export interface AssistantAskResponse {
   allergy_alerts: string[];
   statements: CitationStatement[];
   evidence: EvidenceItem[];
+  confidence_score?: number;
+  confidence_label?: 'high' | 'medium' | 'low' | 'no_evidence' | 'conversational' | string;
+  follow_up_questions?: string[];
   llm_model: string;
   trace_id: string;
   langfuse_enabled: boolean;
@@ -227,7 +260,6 @@ export async function uploadPdfToBackend(
   };
 }
 
-// Download PDF from Backend to mobile cache
 export async function downloadPdfFromBackend(
   token: string,
   documentId: number
